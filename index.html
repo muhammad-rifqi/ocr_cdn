@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OCR Scanner</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Tesseract.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+
+<body class="bg-dark text-light">
+
+    <!-- HEADER -->
+    <nav class="navbar navbar-dark bg-black border-bottom border-secondary px-3 py-2">
+        <div>
+            <small class="text-secondary">Office Tools / OCR Scanner</small>
+            <h5 class="mb-0">OCR Scanner</h5>
+        </div>
+
+        <span class="badge bg-success">Document Recognition</span>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="container-fluid py-3">
+        <div class="row g-3">
+
+            <!-- PANEL KIRI -->
+            <div class="col-12 col-xl-6">
+
+                <div class="card bg-dark border-secondary h-100">
+                    <div class="card-body">
+
+                        <!-- HEADER PANEL -->
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+
+                            <div>
+                                <span class="badge bg-success rounded-circle">1</span>
+                                <strong class="ms-2">Dokumen sumber</strong>
+                                <small class="text-secondary ms-1" id="fileInfo">
+                                    Belum ada dokumen
+                                </small>
+                            </div>
+
+                            <div>
+                                <label for="fileInput" class="btn btn-sm btn-outline-success">
+                                    + Tambah
+                                </label>
+
+                                <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+                            </div>
+
+                        </div>
+
+                        <!-- FILE CARD -->
+                        <div id="fileCard" class="card bg-success bg-opacity-10 border-success mb-3 d-none">
+                            <div class="card-body py-2">
+                                <div class="d-flex align-items-center gap-3">
+
+                                    <span class="badge bg-danger">FILE</span>
+
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div id="fileName" class="fw-semibold text-truncate">
+                                            Dokumen
+                                        </div>
+                                        <small id="fileSize" class="text-secondary"></small>
+                                    </div>
+
+                                    <button id="removeFile" class="btn btn-sm btn-outline-danger">
+                                        ✕
+                                    </button>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TOOLBAR -->
+                        <div class="btn-toolbar gap-2 mb-3 flex-wrap">
+
+                            <button id="zoomOut" class="btn btn-sm btn-outline-secondary">
+                                −
+                            </button>
+
+                            <span id="zoomValue" class="badge bg-secondary align-content-center">
+                                100%
+                            </span>
+
+                            <button id="zoomIn" class="btn btn-sm btn-outline-secondary">
+                                +
+                            </button>
+
+                            <button id="rotateBtn" class="btn btn-sm btn-outline-secondary">
+                                ↻ Rotate
+                            </button>
+
+                            <button id="fitBtn" class="btn btn-sm btn-outline-secondary">
+                                Fit
+                            </button>
+
+                        </div>
+
+                        <!-- PREVIEW -->
+                        <div id="previewArea"
+                            class="bg-black border border-secondary rounded-3 p-3 d-flex justify-content-center align-items-center overflow-auto"
+                            style="min-height: 400px; max-height: 650px;">
+
+                            <div id="emptyPreview" class="text-center text-secondary py-5">
+                                <div class="display-3 mb-3">📄</div>
+                                <h5>Belum ada dokumen</h5>
+                                <p class="small">Upload PDF atau gambar untuk memulai</p>
+                            </div>
+
+                            <canvas id="previewCanvas" class="img-fluid d-none"></canvas>
+
+                        </div>
+
+                        <!-- PAGE NAVIGATION -->
+                        <div
+                            class="d-flex justify-content-center align-items-center gap-3 border border-secondary rounded p-2 mt-3">
+
+                            <button id="prevPage" class="btn btn-sm btn-outline-secondary" disabled>
+                                ‹
+                            </button>
+
+                            <span id="pageInfo" class="small">
+                                Halaman 0 dari 0
+                            </span>
+
+                            <button id="nextPage" class="btn btn-sm btn-outline-secondary" disabled>
+                                ›
+                            </button>
+
+                        </div>
+
+                        <!-- IMAGE PREPROCESSING -->
+                        <div class="card bg-black border-secondary mt-3">
+                            <div class="card-body">
+
+                                <h6 class="mb-3">⚙ Praproses gambar</h6>
+
+                                <div class="btn-group btn-group-sm flex-wrap" role="group">
+
+                                    <button class="btn btn-outline-success filter active" data-filter="original">
+                                        Asli
+                                    </button>
+
+                                    <button class="btn btn-outline-secondary filter" data-filter="gray">
+                                        Grayscale
+                                    </button>
+
+                                    <button class="btn btn-outline-secondary filter" data-filter="bw">
+                                        Hitam-putih
+                                    </button>
+
+                                </div>
+
+                                <div class="form-text text-secondary mt-2">
+                                    Filter diterapkan saat gambar diproses OCR.
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PANEL KANAN -->
+            <div class="col-12 col-xl-6">
+
+                <div class="card bg-dark border-secondary h-100">
+                    <div class="card-body">
+
+                        <!-- HEADER -->
+                        <div class="mb-3">
+                            <span class="badge bg-success rounded-circle">2</span>
+                            <strong class="ms-2">Hasil OCR</strong>
+                        </div>
+
+                        <!-- LANGUAGE -->
+                        <div class="mb-3">
+
+                            <label class="form-label text-secondary small">
+                                Bahasa dokumen
+                            </label>
+
+                            <select id="language"
+                                class="form-select form-select-sm bg-dark text-light border-secondary">
+                                <option value="ind+eng">Indonesia + English</option>
+                                <option value="ind">Indonesia</option>
+                                <option value="eng">English</option>
+                            </select>
+
+                        </div>
+
+                        <!-- PROGRESS -->
+                        <div class="card bg-success bg-opacity-10 border-success mb-3">
+
+                            <div class="card-body">
+
+                                <div class="d-flex justify-content-between mb-2">
+
+                                    <span id="statusText" class="small">
+                                        Menunggu dokumen
+                                    </span>
+
+                                    <strong id="progressPercent" class="text-success">
+                                        0%
+                                    </strong>
+
+                                </div>
+
+                                <div class="progress bg-dark" style="height: 8px;">
+                                    <div id="progressBar" class="progress-bar bg-success" role="progressbar"
+                                        style="width: 0%">
+                                    </div>
+                                </div>
+
+                                <small id="progressDetail" class="text-secondary d-block mt-2">
+                                    Upload dokumen untuk memulai OCR
+                                </small>
+
+                            </div>
+                        </div>
+
+                        <!-- STATISTICS -->
+                        <div class="row g-2 mb-3">
+
+                            <div class="col-6 col-md-3">
+                                <div class="card bg-black border-secondary h-100">
+                                    <div class="card-body p-2">
+                                        <small class="text-secondary">Sumber</small>
+                                        <div id="statSource" class="small fw-semibold text-truncate">
+                                            -
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <div class="card bg-black border-secondary h-100">
+                                    <div class="card-body p-2">
+                                        <small class="text-secondary">Bahasa</small>
+                                        <div id="statLanguage" class="small fw-semibold">
+                                            Indonesia
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <div class="card bg-black border-secondary h-100">
+                                    <div class="card-body p-2">
+                                        <small class="text-secondary">Karakter</small>
+                                        <div id="statChars" class="small fw-semibold">
+                                            0
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <div class="card bg-black border-secondary h-100">
+                                    <div class="card-body p-2">
+                                        <small class="text-secondary">Kata</small>
+                                        <div id="statWords" class="small fw-semibold">
+                                            0
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- ACTION BUTTONS -->
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+
+                            <button id="startOCR" class="btn btn-success btn-sm" disabled>
+                                ▶ Mulai OCR
+                            </button>
+
+                            <button id="cancelOCR" class="btn btn-outline-danger btn-sm" disabled>
+                                ✕ Batalkan
+                            </button>
+
+                            <button id="mergeBtn" class="btn btn-outline-secondary btn-sm" disabled>
+                                Gabungkan semua halaman
+                            </button>
+
+                        </div>
+
+                        <!-- RESULT NAVIGATION -->
+                        <div
+                            class="d-flex justify-content-between align-items-center border border-secondary rounded p-2 mb-3">
+
+                            <button id="prevResult" class="btn btn-sm btn-outline-secondary" disabled>
+                                ‹
+                            </button>
+
+                            <span id="resultPageInfo" class="small">
+                                Belum ada hasil
+                            </span>
+
+                            <button id="nextResult" class="btn btn-sm btn-outline-secondary" disabled>
+                                ›
+                            </button>
+
+                        </div>
+
+                        <!-- OCR RESULT -->
+                        <div class="mb-3">
+
+                            <textarea id="ocrResult" class="form-control bg-black text-light border-secondary" rows="22"
+                                placeholder="Hasil OCR akan muncul di sini..." spellcheck="false"></textarea>
+
+                        </div>
+
+                        <!-- FOOTER ACTIONS -->
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <button id="selectAllBtn" class="btn btn-sm btn-outline-secondary">
+                                Pilih semua
+                            </button>
+
+                            <button id="copyBtn" class="btn btn-sm btn-outline-secondary">
+                                Salin
+                            </button>
+
+                            <button id="downloadBtn" class="btn btn-sm btn-outline-success">
+                                Download TXT
+                            </button>
+
+                            <button id="clearBtn" class="btn btn-sm btn-outline-danger">
+                                Bersihkan
+                            </button>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="text-center text-secondary border-top border-secondary py-3 small">
+        OCR Scanner · Browser Based Document Recognition
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- APPLICATION JS -->
+    <script src="app.js"></script>
+
+</body>
+
+</html>
